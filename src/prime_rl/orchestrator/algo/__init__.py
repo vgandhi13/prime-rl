@@ -6,7 +6,7 @@ turns the signal half into runtime objects (the sampling half is interpreted by
 :class:`~prime_rl.orchestrator.envs.TrainEnv`):
 
 - one module per algorithm (``grpo``, ``echo``, ``max_rl``, ``rae``,
-  ``hierarchical_grpo``, ``opd``, ``opsd``, ``sft``, ``debug``) — each named
+  ``hierarchical_grpo``, ``grpo_ref_kl``, ``opd``, ``opsd``, ``sft``, ``debug``) — each named
   class owns its scoring hooks
   (``score_episode`` / ``score_group``) and declares what it needs (loss
   component, a "teacher", ...). One instance per env, built by
@@ -26,6 +26,7 @@ from prime_rl.orchestrator.algo.base import Algorithm
 from prime_rl.orchestrator.algo.debug import DebugAlgorithm
 from prime_rl.orchestrator.algo.echo import EchoAlgorithm
 from prime_rl.orchestrator.algo.grpo import GRPOAlgorithm
+from prime_rl.orchestrator.algo.grpo_ref_kl import GRPORefKLAlgorithm
 from prime_rl.orchestrator.algo.hierarchical_grpo import HierarchicalGRPOAlgorithm
 from prime_rl.orchestrator.algo.max_rl import MaxRLAlgorithm
 from prime_rl.orchestrator.algo.opd import OPDAlgorithm
@@ -46,6 +47,7 @@ ALGORITHM_CLASSES: dict[str, type[Algorithm]] = {
     "max_rl": MaxRLAlgorithm,
     "rae": RAEAlgorithm,
     "hierarchical_grpo": HierarchicalGRPOAlgorithm,
+    "grpo_ref_kl": GRPORefKLAlgorithm,
     "opd": OPDAlgorithm,
     "opsd": OPSDAlgorithm,
     "sft": SFTDistillAlgorithm,
@@ -68,6 +70,7 @@ __all__ = [
     "DebugAlgorithm",
     "EchoAlgorithm",
     "GRPOAlgorithm",
+    "GRPORefKLAlgorithm",
     "HierarchicalGRPOAlgorithm",
     "MaxRLAlgorithm",
     "OPDAlgorithm",

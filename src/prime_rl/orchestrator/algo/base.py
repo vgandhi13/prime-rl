@@ -33,6 +33,10 @@ class Algorithm:
     annotated traces into transport samples only after admission.
     """
 
+    prune_zero_advantages = True
+    """Whether the train sink removes zero-advantage tokens from the rl component (and with them,
+    samples left without any loss). An algorithm whose rl loss also trains those tokens sets False."""
+
     def __init__(self, config: AlgoConfig, clients: InferenceClient):
         self.action_loss_type = config.action_loss_type
         self.clients = clients

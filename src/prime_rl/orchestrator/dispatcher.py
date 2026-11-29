@@ -167,6 +167,8 @@ class Dispatcher:
         unconsumed_train_rollouts: Callable[[], int] | None = None,
         batch_size: Callable[[], int] | None = None,
         trainer_rate: Callable[[], float | None] | None = None,
+        train_rollout_budget: Callable[[], int] | None = None,
+        on_train_group_opened: Callable[[int], None] | None = None,
     ) -> None:
         self.policy = policy
         self.policy_weights_change = policy_weights_change
@@ -194,6 +196,10 @@ class Dispatcher:
         self.unconsumed_train_rollouts = unconsumed_train_rollouts
         self.batch_size = batch_size
         self.trainer_rate = trainer_rate
+        # Synchronous collection: the train rollouts the batch being collected may still open, and the hook that
+        # counts a newly opened group against it; both unset otherwise
+        self.train_rollout_budget = train_rollout_budget
+        self.on_train_group_opened = on_train_group_opened
         # Rollouts of the train episodes waiting in ``out_q``, and of every train episode finished so far
         self.queued_train_rollouts = 0
         self.finished_train_rollouts = 0
@@ -293,6 +299,8 @@ class Dispatcher:
 
     def train_admission_open(self) -> bool:
         """Whether a train group may open: held permits count against the cap and against the trainer target."""
+        if self.train_rollout_budget is not None:
+            return self.train_rollout_budget() > 0 and self.current_inflight < self.max_inflight
         held = self.held_permits
         if self.current_inflight + held >= self.max_inflight:
             return False
@@ -534,6 +542,8 @@ class Dispatcher:
         fresh = self.next_fresh_group(kind, envs)
         if fresh is None:
             return False
+        if kind == "train" and self.on_train_group_opened is not None:
+            self.on_train_group_opened(fresh.target_episodes)
         gid = fresh.group_id or uuid.uuid4()
         self.groups[gid] = fresh
         return await self.schedule_group_episode(gid, fresh)

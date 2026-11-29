@@ -71,6 +71,7 @@ type = "grpo"  # the default
 | `max_rl` | policy | `rl` on actions | MaxRL ([arXiv:2602.02710](https://arxiv.org/abs/2602.02710)): GRPO's centered reward normalized by the group **mean** instead of the standard deviation — the gradient is unbiased for the order-`group_size` truncation of the maximum-likelihood objective, upweighting hard examples like `1/p`. |
 | `rae` | policy | `rl` on actions | RAE (SPIRAL, [arXiv:2506.24119](https://arxiv.org/abs/2506.24119)): reward minus a per-agent EMA baseline of that agent's own rewards — the estimator for multi-agent self-play envs, where the group mean would mix the agents' opposite reward scales. See [Self-Play Advantage](#self-play-advantage-rae). |
 | `hierarchical_grpo` | policy | `rl` on actions | GRPO for proposer-solver envs. Solvers are compared only with attempts on the same proposed problem; proposers are compared with the other proposals in the group. See [Hierarchical GRPO](#hierarchical-grpo). |
+| `grpo_ref_kl` | policy | `rl` on actions | GRPO as verl runs it with a KL loss: reward minus the group mean, divided by the group's standard deviation, and every sample scored under a frozen `reference` so the `rl` loss can add a KL penalty toward it. Pair it with the [`ppo_clip_kl_loss`](#ppo-clip-with-a-reference-kl) custom loss. Needs a `reference`. |
 | `opd` | policy | `ref_kl` on actions | On-policy distillation ([Thinking Machines](https://thinkingmachines.ai/blog/on-policy-distillation/)): the policy samples, per-token reverse KL against a reference model as the gradient signal. Needs a `teacher`. |
 | `sft` | *(the teacher)* | `ce` on actions | Hard distillation: a frozen model generates rollouts, the policy trains with CE on its tokens. Needs a frozen `teacher` (the model it samples from). |
 | `opsd` | policy | `ref_kl` on actions | SDFT ([arXiv:2601.19897](https://arxiv.org/abs/2601.19897)): the model is its own reference, conditioned on an expert demonstration. The teacher *is* the live policy (the paper's setting, no extra deployment) — no model to configure. |
@@ -148,6 +149,7 @@ At runtime, each env's `TrainEnv` (`prime_rl.orchestrator.envs`) resolves the al
 | `max_rl` | `MaxRLAlgorithm` | `score_group`: mean-normalized group credit |
 | `rae` | `RAEAlgorithm` | `score_group`: per-agent EMA-baseline credit |
 | `hierarchical_grpo` | `HierarchicalGRPOAlgorithm` | `score_group`: GRPO baseline per episode for solvers, per group for the proposer |
+| `grpo_ref_kl` | `GRPORefKLAlgorithm` | `score_episode`: own-context prefill under the reference; `score_group`: std-normalized group credit |
 | `opd` | `OPDAlgorithm` | `score_episode`: own-context prefill under the teacher |
 | `opsd` | `OPSDAlgorithm` | `score_episode`: demo-conditioned prefill under the live policy |
 | `sft` | `SFTDistillAlgorithm` | no credit assignment; CE on sampled tokens |
@@ -180,6 +182,8 @@ Long rollouts span several weight updates, and finished rollouts can wait in the
 - **Rollout staleness** is the max token staleness of the rollout. It splits into **in-flight** staleness (weight updates between the rollout's oldest token and its completion) and **in-queue** staleness (weight updates while the rollout waits to ship).
 
 `orchestrator.max_staleness` (default 8) bounds token staleness. The orchestrator masks tokens past the bound out of the loss, and drops a sample only when no token is left to train. Rollouts are never cancelled for staleness.
+
+`orchestrator.synchronous = true` (with `max_staleness = 0`) turns the overlap off: the rollouts of batch $n$ are dispatched only once inference serves $\pi_{n-1}$, and only as many as one batch needs, so every batch trains on the policy that sampled it. A group that loses rollouts to errors is replaced within the same step.
 
 The orchestrator ships each sample's per-token staleness to the trainer. The trainer logs the mismatch KL per log2 staleness bin (`0`, `1`, `2-3`, `4-7`, …, `64+`) as `mismatch_kl_by_staleness/{bin}/{mean,std,max}`. Use these metrics to separate the drift that staleness causes from the trainer–inference numerical mismatch: bin `0` holds only the numerical mismatch.
 
@@ -350,6 +354,27 @@ class LossOutputs:
 ```
 
 Anything you put in `metrics` is averaged across sequences and logged with the other trainer metrics.
+
+### PPO Clip with a Reference KL
+
+`prime_rl.trainer.rl.ppo_kl.ppo_clip_kl_loss` is a shipped custom loss: verl's clipped PPO surrogate (with its dual clip) plus `kl_coef` times the low-variance KL estimator toward a frozen reference, on every rl token. The old policy of the ratio is the trainer's own policy before the update, as in verl, so with one gradient step per batch the gradient is the plain policy gradient. It reads `ref_logprobs`, which the `grpo_ref_kl` algorithm ships; that algorithm also keeps zero-advantage samples in the batch, since they carry the KL term and count in the token denominator.
+
+```toml
+[orchestrator.train.algo]
+type = "grpo_ref_kl"
+
+[orchestrator.train.algo.reference]
+name = "Qwen/Qwen3-4B"
+base_url = "http://localhost:8002/v1"
+
+[trainer.loss]
+type = "custom"
+import_path = "prime_rl.trainer.rl.ppo_kl.ppo_clip_kl_loss"
+
+[trainer.loss.kwargs]
+clip_ratio = 0.2
+kl_coef = 0.001
+```
 
 ## Advantage
 

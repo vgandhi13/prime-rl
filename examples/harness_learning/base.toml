@@ -1,0 +1,64 @@
+# Harness Learning (arXiv 2609.35738), multi-hop QA track: proposer RL as the released code runs it with verl.
+# Shared by both proposers; compose it with one of the two overlays, from this directory:
+#
+#   uv run rl @ examples/harness_learning/base.toml @ examples/harness_learning/single_step.toml
+#   uv run rl @ examples/harness_learning/base.toml @ examples/harness_learning/multistep.toml
+#
+# The Qwen3-8B solver replicas (ports 8010, 8011), the BM25 retriever (8001) and the frozen reference
+# proposer (8002) are external services; see README.md.
+mode = "rl"
+seq_len = 18432  # 10,240 prompt + 8,192 response tokens
+
+[deployment]
+num_train_gpus = 1
+num_infer_gpus = 1
+
+[model]
+name = "Qwen/Qwen3-4B"
+
+[monitors]
+prime = "None"
+
+[ckpt]
+interval = 20
+
+[trainer.optim]
+lr = 1e-6
+weight_decay = 0.01
+
+[trainer.loss]
+type = "custom"
+import_path = "prime_rl.trainer.rl.ppo_kl.ppo_clip_kl_loss"
+
+[trainer.loss.kwargs]
+clip_ratio = 0.2
+kl_coef = 0.001
+
+[orchestrator]
+batch_size = 32  # 4 revision contexts x 8 candidates
+synchronous = true
+max_staleness = 0
+
+[orchestrator.concurrency]
+initial_inflight = 32
+min_inflight = 32
+max_inflight = 32
+
+[orchestrator.train]
+group_size = 8
+
+[orchestrator.train.sampling]
+temperature = 1.0
+top_p = 1.0
+max_completion_tokens = 8192
+
+[orchestrator.train.algo]
+type = "grpo_ref_kl"
+
+[orchestrator.train.algo.reference]
+name = "Qwen/Qwen3-4B"
+base_url = "http://localhost:8002/v1"
+
+[inference.vllm]
+max_model_len = 18432
+gpu_memory_utilization = 0.5  # the reference proposer shares this GPU

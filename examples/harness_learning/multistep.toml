@@ -1,0 +1,14 @@
+# Multistep RL: 32 chains of depth 10; the best of a row's 8 candidates becomes the chain's next parent.
+# 80 updates of 4 rows each.
+#
+#   uv run rl @ examples/harness_learning/base.toml @ examples/harness_learning/multistep.toml
+max_steps = 80
+
+[[orchestrator.train.source]]
+name = "harness-revision"
+env.taskset.id = "harness-revision"
+env.taskset.n_chains = 32
+env.taskset.depth = 10
+env.taskset.task.solver_base_url = "http://localhost:8010/v1,http://localhost:8011/v1"
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"

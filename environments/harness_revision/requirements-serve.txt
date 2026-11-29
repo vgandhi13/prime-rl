@@ -1,0 +1,10 @@
+# Serving / evaluation environment: evolve.py, single_step.py, executor.py, retrieval_server.py,
+# scripts/start_services.sh, scripts/run_eval.sh, scripts/build_*.py
+# (tested with Python 3.11, vllm 0.26.0)
+vllm
+openai>=2.53
+bm25s==0.3.11
+PyStemmer>=2.2
+ujson
+diskcache
+datasets>=3.0        # scripts/build_data.py only

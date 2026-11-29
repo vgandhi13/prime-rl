@@ -287,6 +287,25 @@ class HierarchicalGRPOAlgoConfig(BaseAlgoConfig):
             )
 
 
+class GRPORefKLAlgoConfig(BaseAlgoConfig):
+    type: Literal["grpo_ref_kl"] = "grpo_ref_kl"
+    """GRPO as verl runs it with ``use_kl_loss``: the advantage is the reward
+    minus the group mean, divided by the group's standard deviation, and every
+    sampled token is scored under a frozen ``reference`` model
+    (``ref_logprobs`` on the wire) so the ``rl`` loss can add a KL penalty
+    toward it. Pair it with the ``ppo_clip_kl_loss`` custom loss. Samples whose
+    group has no reward spread keep training: their advantage is zero, but
+    their tokens still count in the loss denominator and carry the KL term."""
+
+    action_loss_type: ClassVar[ActionLossType] = "rl"
+
+    reference: FrozenModelConfig
+    """The frozen reference policy of the KL penalty (``name`` + ``base_url``), a vLLM server."""
+
+    std_eps: float = Field(1e-6, ge=0)
+    """Added to the group standard deviation before dividing."""
+
+
 class OPDAlgoConfig(BaseAlgoConfig):
     type: Literal["opd"] = "opd"
     """On-policy distillation: the per-token signal is the reverse KL to
@@ -381,6 +400,7 @@ AlgoConfig: TypeAlias = Annotated[
     | MaxRLAlgoConfig
     | RAEAlgoConfig
     | HierarchicalGRPOAlgoConfig
+    | GRPORefKLAlgoConfig
     | OPDAlgoConfig
     | OPSDAlgoConfig
     | SFTAlgoConfig
@@ -395,6 +415,7 @@ its class defaults are the vetted setting.
 - ``max_rl`` — GRPO with mean-normalized advantages (maximum-likelihood RL).
 - ``rae`` — reward minus a per-agent EMA baseline (SPIRAL), for multi-agent self-play envs.
 - ``hierarchical_grpo`` — GRPO for proposer-solver envs: solvers are compared within one proposed problem and proposers across proposals. Needs ``episode_agents``.
+- ``grpo_ref_kl`` — GRPO with std-normalized advantages plus reference logprobs for a KL penalty in the rl loss. Needs ``reference``.
 - ``opd`` — on-policy distillation: policy samples, per-token reverse KL against a reference model. Needs ``teacher``.
 - ``opsd`` — SDFT: policy samples, demo-conditioned reverse KL against the live policy (the teacher is the policy itself).
 - ``sft`` — a frozen ``teacher`` samples, the policy trains with CE on its tokens. Needs ``teacher``.

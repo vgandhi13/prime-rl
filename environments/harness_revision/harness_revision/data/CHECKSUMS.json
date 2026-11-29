@@ -1,0 +1,11 @@
+{
+ "data/2wiki_dev500.jsonl": "138e42d2f72a152a52ec7a191937d8fda87f12638dcd644603d245a26a0292f4",
+ "data/2wiki_test300.jsonl": "3d4473960bce07b71c2291c5d5bf47f11d5e14f79910a7af584ba8301f4889f9",
+ "data/hotpot_dev500.jsonl": "4ea3a9a9abea00f99e41a81706a25c41600c98baf85c58554241f2198264df81",
+ "data/hotpot_test300.jsonl": "6f7e6813f7f14edb04937f6953dbaa22468f047f7b2c662f03e92097b654594d",
+ "data/hotpot_train2000.jsonl": "d8aa92c480b5cd30853f2be9e39d20f54b236ba952f5e8f1b64d7d6589fbad74",
+ "data/musique_dev500.jsonl": "a36fa9835b6b36d45d0299d0c2fcf6d098c3053c582cfea874280c58c104d381",
+ "data/musique_test300.jsonl": "e31b132797e47d1cf1b9d3e3cb8c364ad28a7eee654501552fbed86f3415584e",
+ "indexes/2wiki/wiki.abstracts.2017.jsonl": "52ae88b11440dd68a86cbf8cc9add7e11d140fa2c0ddb3576802566a338c4a0a",
+ "indexes/musique/wiki.abstracts.2017.jsonl": "d99612e4a2dd6e27d2ddfbc246a76850fed7f0d6dd39f8c72506f9ab8d2dcca3"
+}

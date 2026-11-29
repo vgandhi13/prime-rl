@@ -1,0 +1,7 @@
+# built by scripts/build_data.py and scripts/build_index.py, or written by runs
+/data/*.jsonl
+/indexes
+/sources
+/results
+/models
+/logs

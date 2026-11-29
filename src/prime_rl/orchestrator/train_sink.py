@@ -136,11 +136,13 @@ class TrainSink(Reconfigurable):
         on_result: Callable[[list[vf.Episode]], bool] | None = None,
         on_groups_closed: Callable[[Iterable[str]], None] | None = None,
         group_size: Callable[[str], int | None] | None = None,
+        on_group_processed: Callable[[int, int], None] | None = None,
     ) -> None:
         """``on_groups_closed`` receives the ids of every group that closes: a group
         that finalized without anything to ship, or one whose batch shipped (`shipped`).
         ``group_size`` returns the size a group was drawn with, or None if unknown; an
-        unknown group takes its env's current group size."""
+        unknown group takes its env's current group size. ``on_group_processed`` receives, for
+        every finalized group, the episodes it owed and how many of them queued a trace for a batch."""
         self.config = config
         self.tokenizer = tokenizer
         self.train_envs = train_envs
@@ -149,6 +151,7 @@ class TrainSink(Reconfigurable):
         self.on_result = on_result
         self.on_groups_closed = on_groups_closed
         self.group_size = group_size
+        self.on_group_processed = on_group_processed
 
         self.rollout_window = RolloutWindow()
         self.pending_groups: dict[str, list[vf.Episode]] = defaultdict(list)
@@ -180,6 +183,9 @@ class TrainSink(Reconfigurable):
     def release_samples(self, samples: Iterable[TrainingSample]) -> None:
         """Delete the env workers' arrays of samples that will never ship."""
         self._release(sample_payload_urls(samples))
+
+    def prunes(self, sample: TrainingSample) -> bool:
+        return self.train_envs.get(sample.env_name).algorithm.prune_zero_advantages
 
     def group_size_for(self, group_id: str, env_name: str) -> int:
         size = self.group_size(group_id) if self.group_size is not None else None
@@ -306,7 +312,14 @@ class TrainSink(Reconfigurable):
         await self.train_envs.get(env_name).algorithm.finalize_episode(episode)
 
     async def process_group(self, group_id: str) -> None:
-        traces = [trace for episode in self.pending_groups.get(group_id, []) for trace in episode.traces]
+        episodes = list(self.pending_groups.get(group_id, []))
+        traces = [trace for episode in episodes for trace in episode.traces]
+        cancellation = self.pending_group_cancellations.get(group_id)
+        owed = (
+            len(episodes)
+            + len(self.pending_group_failures.get(group_id, []))
+            + (cancellation.count if cancellation is not None else 0)
+        )
         try:
             await self._process_group(group_id)
         finally:
@@ -314,6 +327,9 @@ class TrainSink(Reconfigurable):
             for trace in traces:
                 queued = set(sample_payload_urls(self.pending_batch.get(trace.id, [])))
                 self._release(url for url in trace_payload_urls(trace) if url not in queued)
+        if self.on_group_processed is not None:
+            queued_episodes = sum(any(trace.id in self.pending_batch for trace in e.traces) for e in episodes)
+            self.on_group_processed(owed, queued_episodes)
 
     async def _process_group(self, group_id: str) -> None:
         group = self.pending_groups.pop(group_id, [])
@@ -383,7 +399,7 @@ class TrainSink(Reconfigurable):
                         f"env {env_name!r} requested sampler logprobs but returned none. {_KEEP_ARRAYS_HINT}"
                     )
                 stamp_loss_routing(sample, env.algorithm.action_loss_type)
-            if self.config.constant_trainer_batch_size:
+            if self.config.constant_trainer_batch_size and env.algorithm.prune_zero_advantages:
                 samples = [sample for sample in samples if _prune_zero_advantages(sample)]
             if samples:
                 samples_by_trace[trace.id] = samples
@@ -512,7 +528,7 @@ class TrainSink(Reconfigurable):
 
             def prune_selected() -> dict[str, list[TrainingSample]]:
                 pruned = {
-                    trace_id: [sample for sample in samples if _prune_zero_advantages(sample)]
+                    trace_id: [sample for sample in samples if not self.prunes(sample) or _prune_zero_advantages(sample)]
                     for trace_id, samples in selected
                 }
                 return {trace_id: samples for trace_id, samples in pruned.items() if samples}

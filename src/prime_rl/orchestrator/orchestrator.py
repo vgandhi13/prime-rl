@@ -198,6 +198,8 @@ class Orchestrator:
         self.shipped_at: float | None = None
         self.trainer_rate: float | None = None
         self.trainer_capacity = TrainerCapacity()
+        # Synchronous collection: (step, train rollouts opened for its batch)
+        self.opened_rollouts: tuple[int, int] = (0, 0)
 
         # Always assigned by ``setup()``; None-initialized so teardown can run
         # on a partially completed setup with plain attribute checks
@@ -370,6 +372,7 @@ class Orchestrator:
             on_result=self.train_source.on_result,
             on_groups_closed=self.train_source.close_groups,
             group_size=self.train_source.group_size,
+            on_group_processed=self.on_train_group_processed if config.synchronous else None,
         )
         self.concurrency = ConcurrencyController(config.concurrency, fallback_cost=config.seq_len)
         self.dispatcher = Dispatcher(
@@ -392,6 +395,8 @@ class Orchestrator:
             unconsumed_train_rollouts=lambda: self.train_sink.batchable_rollouts() + self.unsent_rollouts,
             batch_size=lambda: self.train_sink.batch_size,
             trainer_rate=lambda: self.trainer_rate,
+            train_rollout_budget=self.train_rollout_budget if config.synchronous else None,
+            on_train_group_opened=self.on_train_group_opened if config.synchronous else None,
         )
         self.concurrency.bind(
             set_limit=self.dispatcher.set_limit,
@@ -1188,6 +1193,21 @@ class Orchestrator:
             self.control_requested.clear()
             self.apply_control()
 
+    def opened_train_rollouts(self) -> int:
+        step, opened = self.opened_rollouts
+        return opened if step == self.progress.step else 0
+
+    def train_rollout_budget(self) -> int:
+        """Synchronous collection: train rollouts the batch being collected may still open."""
+        return self.train_sink.batch_size - self.opened_train_rollouts()
+
+    def on_train_group_opened(self, rollouts: int) -> None:
+        self.opened_rollouts = (self.progress.step, self.opened_train_rollouts() + rollouts)
+
+    def on_train_group_processed(self, owed: int, queued: int) -> None:
+        """Hand back the rollouts a finalized group owed but did not queue, so a replacement can open."""
+        self.opened_rollouts = (self.progress.step, max(0, self.opened_train_rollouts() - (owed - queued)))
+
     def update_dispatch_gate(self) -> None:
         """Pause/resume the dispatcher based on how far the in-flight batch runs
         ahead of ``policy.version``. ``progress.step`` is always the batch being
@@ -1196,12 +1216,13 @@ class Orchestrator:
         are 1-indexed while policy versions stay 0-indexed, so the shipped-batch
         count is ``progress.step - 1``."""
         lead = (self.progress.step - 1) - self.policy.version
+        target_lag = 0 if self.config.synchronous else TARGET_LAG
         gate = self.dispatcher.dispatch_allowed
         was_set = gate.is_set()
-        if lead > TARGET_LAG:
+        if lead > target_lag:
             if was_set:
                 get_logger().info(
-                    f"Pausing dispatcher until inference applies policy v{self.progress.step - 1 - TARGET_LAG} "
+                    f"Pausing dispatcher until inference applies policy v{self.progress.step - 1 - target_lag} "
                     f"(currently v{self.policy.version})"
                 )
             gate.clear()

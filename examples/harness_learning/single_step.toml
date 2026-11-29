@@ -1,0 +1,14 @@
+# Single-step RL: 320 chains of depth 1, so every revision starts from the seed harness.
+# 80 updates of 4 rows each.
+#
+#   uv run rl @ examples/harness_learning/base.toml @ examples/harness_learning/single_step.toml
+max_steps = 80
+
+[[orchestrator.train.source]]
+name = "harness-revision"
+env.taskset.id = "harness-revision"
+env.taskset.n_chains = 320
+env.taskset.depth = 1
+env.taskset.task.solver_base_url = "http://localhost:8010/v1,http://localhost:8011/v1"
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"

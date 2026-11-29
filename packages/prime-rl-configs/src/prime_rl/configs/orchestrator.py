@@ -572,6 +572,9 @@ class OrchestratorConfig(BaseConfig):
     max_staleness: Annotated[int, Live()] = Field(8, ge=0)
     """Maximum token staleness: the version a batch trains on (v{step-1}) minus the policy version that sampled the token, queue time included. Engines label each sampled token with the policy step (vLLM ``weight_versions``); unlabelled tokens (Dynamo engines) count as old as their episode's dispatch version. Older tokens are masked out of every loss component; the rest of the sample still trains with its own advantage and inference logprobs. A sample is dropped only when nothing is left to train. Rollouts are never cancelled for staleness. Higher values yield better throughput at the cost of noisier, more off-policy updates."""
 
+    synchronous: bool = False
+    """Strictly on-policy collection: the rollouts of batch ``n`` are only dispatched once inference serves the weights trained on batch ``n-1``, and no more of them are opened than one batch needs (a group that loses rollouts to errors is replaced). Collection and training then alternate instead of overlapping, as in a synchronous trainer. Needs ``max_staleness = 0``, and counts one rollout per episode."""
+
     heartbeat: HeartbeatConfig | None = None
     """BetterStack heartbeat configuration for monitoring training progress."""
 
@@ -611,6 +614,15 @@ class OrchestratorConfig(BaseConfig):
         return self
 
     @model_validator(mode="after")
+    def validate_synchronous(self):
+        if self.synchronous and self.max_staleness != 0:
+            raise ValueError(
+                "synchronous collection trains every batch on the policy that sampled it: set max_staleness = 0, "
+                "so a rollout left over from a replaced group is dropped instead of trained one version late"
+            )
+        return self
+
+    @model_validator(mode="after")
     def validate_env_algorithms(self):
         """Let each algorithm reject environments it cannot score correctly."""
         for env_cfg in self.train.source:
@@ -634,7 +646,7 @@ class OrchestratorConfig(BaseConfig):
     def setup_truncated_sampling(self):
         """Truncated policy sampling trains with sampling replay (rollout
         logprobs are renormalized — see docs/inference.md, Sampling Replay).
-        Owned here: every truncating config gets a top-k (bounds the replayed supports); opd/opsd
+        Owned here: every truncating config gets a top-k (bounds the replayed supports); opd/opsd/grpo_ref_kl
         is rejected (full-vocab prefill refs would mix normalizations). Frozen-source envs sample
         externally and are exempt."""
         truncating = [sampling for sampling in self.policy_samplings if sampling.truncates_distribution()]
@@ -649,11 +661,11 @@ class OrchestratorConfig(BaseConfig):
             )
 
         algos = [env.algo for env in self.train.source] or [self.train.algo]
-        if any(algo.type in ("opd", "opsd") for algo in algos):
+        if any(algo.type in ("opd", "opsd", "grpo_ref_kl") for algo in algos):
             raise ValueError(
-                "opd/opsd is not supported with truncated train sampling: reference logprobs are full-vocab "
-                "prefill scores while trainer logprobs are renormalized over the sampling mask, biasing the "
-                "ref_kl term. Remove the truncation (top_p/top_k) or the opd/opsd algo."
+                "opd/opsd/grpo_ref_kl is not supported with truncated train sampling: reference logprobs are "
+                "full-vocab prefill scores while trainer logprobs are renormalized over the sampling mask, biasing "
+                "the KL term. Remove the truncation (top_p/top_k) or the reference-scoring algo."
             )
 
         if any(sampling.top_k is None for sampling in truncating):
