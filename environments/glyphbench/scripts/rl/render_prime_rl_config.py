@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Materialize a run-specific Prime-RL v0.9 GlyphBench config."""
+"""Materialize a run-specific Prime-RL v0.10 GlyphBench config."""
 
 from __future__ import annotations
 
@@ -189,7 +189,7 @@ def main() -> None:
         if args.pilot:
             raise ValueError("--pilot is only valid for multitask")
         config["orchestrator"]["batch_size"] = args.group_size
-        config["orchestrator"]["group_size"] = args.group_size
+        config["orchestrator"]["train"]["group_size"] = args.group_size
         train[0]["name"] = f"train-{_task_slug(args.task)}"
         train[0]["env"]["taskset"]["tasks"] = [args.task]
         if evaluation is not None:
@@ -203,7 +203,7 @@ def main() -> None:
             if args.batch_size < 1:
                 raise ValueError("--batch-size must be positive")
             config["orchestrator"]["batch_size"] = args.batch_size
-        config["orchestrator"]["group_size"] = args.group_size
+        config["orchestrator"]["train"]["group_size"] = args.group_size
         train[0]["group_size"] = args.group_size
         batch_size = config["orchestrator"]["batch_size"]
         if batch_size % args.group_size:
@@ -240,7 +240,7 @@ def main() -> None:
         else:
             eval_task_file = ROOT / eval_taskset["task_file"]
             multiplier = _manifest_size(eval_task_file)
-        config["orchestrator"]["eval"]["num_examples"] = eval_taskset["num_seeds"] * multiplier
+        config["orchestrator"]["eval"].setdefault("select", {})["limit"] = eval_taskset["num_seeds"] * multiplier
 
     if not args.no_wandb:
         config["monitors"]["wandb"]["tags"] = [
@@ -328,10 +328,10 @@ def _assert_training_contract(
         assert config["deployment"]["orchestrator_on_inference"] is True
     batch_size = config["orchestrator"]["batch_size"]
     assert batch_size is not None
-    assert batch_size % config["orchestrator"]["group_size"] == 0
+    assert batch_size % config["orchestrator"]["train"]["group_size"] == 0
     if not multitask:
-        assert batch_size == config["orchestrator"]["group_size"]
-    assert config["orchestrator"]["max_off_policy_steps"] <= 3
+        assert batch_size == config["orchestrator"]["train"]["group_size"]
+    assert config["orchestrator"]["max_staleness"] <= 3
     if not single_node:
         assert config["slurm"]["cleanup_grace_period"] == 120
     assert ("eval" in config["orchestrator"]) is expect_eval

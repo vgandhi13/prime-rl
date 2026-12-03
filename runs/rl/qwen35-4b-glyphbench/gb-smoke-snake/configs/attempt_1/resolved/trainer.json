@@ -1,0 +1,136 @@
+{
+  "model": {
+    "name": "Qwen/Qwen3.5-4B",
+    "trust_remote_code": false,
+    "vlm": null,
+    "conversion_dir": null,
+    "init": {
+      "type": "pretrained"
+    },
+    "seq_len": 65536,
+    "attn": "auto",
+    "compile": null,
+    "fusions": {
+      "enabled": [
+        "gate_up",
+        "qkv"
+      ],
+      "shard_fused_on_dim1": false
+    },
+    "ac": {
+      "mode": "selective",
+      "freq": 1,
+      "targets": [
+        "norm",
+        "attn_proj",
+        "mlp",
+        "linear_attn"
+      ],
+      "token_chunk_size": null
+    },
+    "ac_offloading": null,
+    "offload": "none",
+    "reshard_after_forward": true,
+    "dp_replicate": 1,
+    "ep": "auto",
+    "moe": {
+      "compute": {
+        "apply_to": "all",
+        "type": "bf16",
+        "backend": "torch"
+      },
+      "dispatch": {
+        "type": "torch",
+        "transport": "bf16"
+      }
+    },
+    "cp": 1,
+    "optimization_dtype": "bfloat16",
+    "reduce_dtype": "bfloat16",
+    "reduce_scatter_max_input_buffers": 1,
+    "quantization": null,
+    "dsa_backend": "cudnn_flashmla",
+    "dsv4_kv_precision": "fp8",
+    "dsv4_compressor_backend": "cudnn",
+    "freeze_moe_router": true,
+    "lora": null,
+    "debug": {
+      "num_layers": null,
+      "force_balanced_routing": false
+    },
+    "fused_lm_head_token_chunk_size": 8192
+  },
+  "tokenizer": {
+    "name": "Qwen/Qwen3.5-4B",
+    "trust_remote_code": false,
+    "chat_template": null
+  },
+  "optim": {
+    "lr": 1e-06,
+    "weight_decay": 0.0,
+    "max_norm": 1.0,
+    "type": "adamw",
+    "betas1": 0.9,
+    "betas2": 0.95,
+    "eps": 1e-08
+  },
+  "scheduler": {
+    "type": "constant"
+  },
+  "ckpt": null,
+  "log": {
+    "level": "info",
+    "json_logging": false,
+    "log_data": false,
+    "interval": 10.0,
+    "ranks_filter": [
+      0
+    ]
+  },
+  "matmul_precision": "high",
+  "max_steps": 1,
+  "memory_profiler_path": null,
+  "gc": {
+    "interval": 50
+  },
+  "trace_path": null,
+  "dist_timeout_seconds": 3600,
+  "heartbeat": null,
+  "control": null,
+  "env_vars": {},
+  "data": {
+    "fake": null,
+    "num_workers": 1
+  },
+  "loss": {
+    "type": "ipo",
+    "eps": 0.1,
+    "max_importance_ratio": 10000.0,
+    "adv_tau": 1.0
+  },
+  "resume": null,
+  "weight_broadcast": {
+    "timeout": 1800,
+    "host": "localhost",
+    "port": 29501,
+    "inference_world_size": 1,
+    "type": "nccl"
+  },
+  "rollout_transport": {
+    "retain": false,
+    "type": "zmq",
+    "host": "localhost",
+    "port": 29510
+  },
+  "monitors": {
+    "wandb": null,
+    "file": null,
+    "prime": {
+      "name": "gb-smoke-snake"
+    }
+  },
+  "output_dir": "runs/rl/qwen35-4b-glyphbench/gb-smoke-snake",
+  "annotations": true,
+  "warmup": true,
+  "enable_router_replay": false
+}

@@ -1,0 +1,91 @@
+{
+  "env": {
+    "taskset": {
+      "task": {
+        "judges": [],
+        "stops": {},
+        "metrics": {},
+        "rewards": {}
+      },
+      "system_prompt": null,
+      "id": "glyphbench",
+      "tasks": [
+        "glyphbench/classics-snake-easy-v0"
+      ],
+      "task_file": null,
+      "seed": 42,
+      "num_seeds": 512,
+      "mixed_seeds": true,
+      "max_output_tokens": 4096,
+      "forfeit_mode": "noop",
+      "use_memory": false
+    },
+    "timeout": {
+      "episode": null,
+      "finalize": null
+    },
+    "retries": {
+      "max_retries": 0,
+      "rules": []
+    },
+    "max_concurrent_agents": 1,
+    "interception": {
+      "type": "elastic",
+      "multiplex": 32
+    },
+    "id": "",
+    "player": {
+      "harness": {
+        "id": "glyphbench",
+        "env": {},
+        "forward_env": [],
+        "mcp_header_env": {},
+        "tool_timeout": 600.0,
+        "disabled_tools": null,
+        "dialect": "auto",
+        "skills": []
+      },
+      "runtime": {
+        "type": "subprocess"
+      },
+      "scoring": {},
+      "deployment": {
+        "mode": "colocated",
+        "trust_compose": false
+      },
+      "model": null,
+      "client": null,
+      "sampling": null,
+      "max_turns": null,
+      "max_input_tokens": null,
+      "max_output_tokens": null,
+      "max_total_tokens": null,
+      "max_turn_tokens": null,
+      "timeout": {
+        "setup": null,
+        "rollout": null,
+        "finalize": null,
+        "scoring": null
+      },
+      "retries": {
+        "max_retries": 0,
+        "rules": []
+      },
+      "network_notice": true
+    }
+  },
+  "serve": {
+    "pool": {
+      "type": "elastic",
+      "max_workers": 8,
+      "multiplex": 128
+    },
+    "address": null,
+    "max_concurrent": null
+  },
+  "address_file": "runs/rl/qwen35-4b-glyphbench/gb-smoke-snake/configs/attempt_1/resolved/envs/train/train-classics-snake-easy.address",
+  "log": {
+    "level": "info",
+    "json_logging": false
+  }
+}
