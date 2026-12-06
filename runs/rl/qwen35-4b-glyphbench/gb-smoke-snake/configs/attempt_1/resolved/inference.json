@@ -1,0 +1,68 @@
+{
+  "server": {
+    "host": null,
+    "port": 8000,
+    "liveness_timeout_seconds": 30.0,
+    "admin_token_var": "PRIME_RL_ADMIN_TOKEN",
+    "require_admin_token": false
+  },
+  "router": {
+    "type": "vllm-router",
+    "request_timeout_secs": 14400,
+    "policy": "sticky_least_loaded"
+  },
+  "backend_port": 8100,
+  "vllm": {
+    "model": "Qwen/Qwen3.5-4B",
+    "max_model_len": 65536,
+    "chat_template": null,
+    "tool_call_parser": "qwen3_coder",
+    "reasoning_parser": "qwen3",
+    "rope_scaling": null,
+    "tensor_parallel_size": 1,
+    "data_parallel_size": 1,
+    "data_parallel_size_local": 1,
+    "data_parallel_rpc_port": 13345,
+    "api_server_count": 1,
+    "gpu_memory_utilization": 0.92,
+    "enable_prefix_caching": true,
+    "quantization": null,
+    "enable_lora": false,
+    "max_lora_rank": null,
+    "lora_target_modules": null,
+    "enable_expert_parallel": false,
+    "enable_eplb": false,
+    "enable_ep_weight_filter": true,
+    "enable_return_routed_experts": false,
+    "max_num_batched_tokens": 8192,
+    "enable_chunked_prefill": true,
+    "enforce_eager": false,
+    "gdn_prefill_backend": "triton",
+    "compilation_config": {
+      "custom_ops": [
+        "-silu_and_mul"
+      ]
+    }
+  },
+  "log": {
+    "level": "info",
+    "json_logging": false,
+    "log_data": false,
+    "interval": 10.0
+  },
+  "env_vars": {
+    "VLLM_CACHE_ROOT": "/tmp/glyphbench-vllm-cache",
+    "FLASHINFER_WORKSPACE_BASE": "/tmp/glyphbench-flashinfer-cache"
+  },
+  "use_deep_gemm": false,
+  "weight_broadcast": {
+    "type": "nccl"
+  },
+  "kv_cache_offload": null,
+  "hisparse": null,
+  "use_pd_kv_transfer": false,
+  "enable_return_sampling_mask": false,
+  "sampling_support_capacity": 16777216,
+  "enable_fp32_lm_head": true,
+  "enable_fp32_router_logits": true
+}

@@ -204,6 +204,11 @@ class IPOLoss:
         if weights is not None:
             pg_loss = pg_loss * weights[keep_mask]
         loss = pg_loss.sum()
+        if loss_config.kl_tau:
+            kl_loss = loss_config.kl_tau * log_importance_ratio.clamp(-1e4, 1e4).square()
+            if weights is not None:
+                kl_loss = kl_loss * weights
+            loss = loss + kl_loss.sum()
 
         mismatch_kl = _mismatch_kl_from_log_ratio(log_importance_ratio)
 

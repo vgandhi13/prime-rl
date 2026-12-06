@@ -1,0 +1,303 @@
+{
+  "model": {
+    "name": "Qwen/Qwen3.5-4B",
+    "trust_remote_code": false,
+    "client": {
+      "base_url": "http://localhost:8000/v1",
+      "api_key_var": "VLLM_API_KEY",
+      "headers": {},
+      "headers_from_env": {},
+      "timeout": {
+        "connect": 30.0,
+        "read": null,
+        "write": null,
+        "pool": null
+      },
+      "wait_for_ready_timeout": 3600,
+      "skip_model_check": false,
+      "admin_base_url": [
+        "http://localhost:8100/v1"
+      ],
+      "admin_token_var": "PRIME_RL_ADMIN_TOKEN",
+      "dynamo": null
+    }
+  },
+  "train": {
+    "env": {
+      "taskset": {
+        "task": {
+          "judges": [],
+          "stops": {},
+          "metrics": {},
+          "rewards": {}
+        },
+        "system_prompt": null
+      },
+      "timeout": {
+        "episode": null,
+        "finalize": null
+      },
+      "retries": {
+        "max_retries": 0,
+        "rules": []
+      },
+      "max_concurrent_agents": 1,
+      "interception": {
+        "type": "elastic",
+        "multiplex": 32
+      }
+    },
+    "source": [
+      {
+        "env": {
+          "taskset": {
+            "task": {
+              "judges": [],
+              "stops": {},
+              "metrics": {},
+              "rewards": {}
+            },
+            "system_prompt": null,
+            "id": "glyphbench",
+            "tasks": [
+              "glyphbench/classics-snake-easy-v0"
+            ],
+            "task_file": null,
+            "seed": 42,
+            "num_seeds": 512,
+            "mixed_seeds": true,
+            "max_output_tokens": 4096,
+            "forfeit_mode": "noop",
+            "use_memory": false
+          },
+          "timeout": {
+            "episode": null,
+            "finalize": null
+          },
+          "retries": {
+            "max_retries": 0,
+            "rules": []
+          },
+          "max_concurrent_agents": 1,
+          "interception": {
+            "type": "elastic",
+            "multiplex": 32
+          },
+          "id": "",
+          "player": {
+            "harness": {
+              "id": "glyphbench",
+              "env": {},
+              "forward_env": [],
+              "mcp_header_env": {},
+              "tool_timeout": 600.0,
+              "disabled_tools": null,
+              "dialect": "auto",
+              "skills": []
+            },
+            "runtime": {
+              "type": "subprocess"
+            },
+            "scoring": {},
+            "deployment": {
+              "mode": "colocated",
+              "trust_compose": false
+            },
+            "model": null,
+            "client": null,
+            "sampling": null,
+            "max_turns": null,
+            "max_input_tokens": null,
+            "max_output_tokens": null,
+            "max_total_tokens": null,
+            "max_turn_tokens": null,
+            "timeout": {
+              "setup": null,
+              "rollout": null,
+              "finalize": null,
+              "scoring": null
+            },
+            "retries": {
+              "max_retries": 0,
+              "rules": []
+            },
+            "network_notice": true
+          }
+        },
+        "serve": {
+          "pool": {
+            "type": "elastic",
+            "max_workers": 8,
+            "multiplex": 128
+          },
+          "address": null,
+          "max_concurrent": null
+        },
+        "name": "train-classics-snake-easy",
+        "select": {
+          "include": {
+            "idx": [],
+            "ids": [],
+            "keys": [],
+            "names": [],
+            "files": {
+              "idx": null,
+              "ids": null,
+              "keys": null,
+              "names": null
+            }
+          },
+          "exclude": {
+            "idx": [],
+            "ids": [],
+            "keys": [],
+            "names": [],
+            "files": {
+              "idx": null,
+              "ids": null,
+              "keys": null,
+              "names": null
+            }
+          },
+          "shuffle": false,
+          "seed": 0,
+          "skip": 0,
+          "limit": null
+        },
+        "sampling": {
+          "temperature": 1.0,
+          "top_p": 1.0,
+          "top_k": null,
+          "max_completion_tokens": 4096,
+          "logprobs": null,
+          "extra_body": {
+            "extra_args": {
+              "prl_replay": false
+            }
+          }
+        },
+        "ratio": 1.0,
+        "group_size": 8,
+        "algo": {
+          "type": "grpo",
+          "length_penalty": null,
+          "length_weighted_baseline": false,
+          "loss_aggregation": "token"
+        },
+        "curriculum": null
+      }
+    ],
+    "sampling": {
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "top_k": null,
+      "max_completion_tokens": 4096,
+      "logprobs": null,
+      "extra_body": {}
+    },
+    "select": {
+      "include": {
+        "idx": [],
+        "ids": [],
+        "keys": [],
+        "names": [],
+        "files": {
+          "idx": null,
+          "ids": null,
+          "keys": null,
+          "names": null
+        }
+      },
+      "exclude": {
+        "idx": [],
+        "ids": [],
+        "keys": [],
+        "names": [],
+        "files": {
+          "idx": null,
+          "ids": null,
+          "keys": null,
+          "names": null
+        }
+      },
+      "shuffle": false,
+      "seed": 0,
+      "skip": 0,
+      "limit": null
+    },
+    "group_size": 8,
+    "algo": {
+      "type": "grpo",
+      "length_penalty": null,
+      "length_weighted_baseline": false,
+      "loss_aggregation": "token"
+    }
+  },
+  "tokenizer": {
+    "name": "Qwen/Qwen3.5-4B",
+    "trust_remote_code": false,
+    "chat_template": null
+  },
+  "renderer": {
+    "thinking_retention": "all",
+    "name": "qwen3.5",
+    "enable_thinking": true,
+    "add_vision_id": false,
+    "image_cache_max": 256
+  },
+  "eval": null,
+  "log": {
+    "level": "info",
+    "json_logging": false,
+    "log_data": false,
+    "interval": 10.0
+  },
+  "env_vars": {},
+  "monitors": {
+    "wandb": null,
+    "file": null,
+    "prime": {
+      "name": "gb-smoke-snake"
+    }
+  },
+  "collect_inference_metrics": false,
+  "inference_metrics_roles": null,
+  "ckpt": null,
+  "resume": null,
+  "weight_broadcast": {
+    "timeout": 1800,
+    "host": "localhost",
+    "port": 29501,
+    "inference_world_size": 1,
+    "type": "nccl"
+  },
+  "rollout_transport": {
+    "retain": false,
+    "type": "zmq",
+    "host": "localhost",
+    "port": 29510
+  },
+  "env_worker_pool_replicas": null,
+  "output_dir": "runs/rl/qwen35-4b-glyphbench/gb-smoke-snake",
+  "dispatch_per_minute": null,
+  "batch_size": 8,
+  "constant_trainer_batch_size": false,
+  "concurrency": {
+    "initial_inflight": null,
+    "min_inflight": 1,
+    "max_inflight": 8
+  },
+  "gc": {
+    "interval": 50
+  },
+  "seq_len": 65536,
+  "num_train_workers": 1,
+  "pad_to_multiple_of": 1,
+  "pad_to_seq_len": false,
+  "max_steps": 1,
+  "max_staleness": 3,
+  "synchronous": false,
+  "heartbeat": null,
+  "control": null,
+  "speculative_decoding": null
+}
