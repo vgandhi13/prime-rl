@@ -1,0 +1,20 @@
+# A frozen Qwen3.5-4B server for harness episodes (one per solver GPU) and for the reference proposer:
+#
+#   uv run --no-sync inference @ solver.toml --server.port 8010
+#
+# Same serving settings as the policy in base.toml, with GlyphBench's 65,536-token context.
+[env_vars]
+VLLM_CACHE_ROOT = "/tmp/glyphbench-vllm-cache"
+FLASHINFER_WORKSPACE_BASE = "/tmp/glyphbench-flashinfer-cache"
+
+[vllm]
+model = "Qwen/Qwen3.5-4B"
+max_model_len = 65536
+gpu_memory_utilization = 0.92
+max_num_batched_tokens = 8192
+enable_chunked_prefill = true
+enable_prefix_caching = true
+gdn_prefill_backend = "triton"
+
+[vllm.compilation_config]
+custom_ops = ["-silu_and_mul"]

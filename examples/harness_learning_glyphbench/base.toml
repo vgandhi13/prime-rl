@@ -1,0 +1,87 @@
+# Harness Learning (arXiv 2609.35738) applied to GlyphBench: proposer RL with the algorithm and
+# hyperparameters of examples/harness_learning (the multi-hop QA track).
+# Shared by both proposers; compose it with one of the two overlays, from this directory:
+#
+#   uv run --no-sync rl @ base.toml @ single_step.toml
+#   uv run --no-sync rl @ base.toml @ multistep.toml
+#
+# The frozen Qwen3.5-4B solver replicas (ports 8010, 8011) and the frozen reference proposer (8002)
+# are external services; see README.md.
+mode = "rl"
+seq_len = 20480  # 12,000 prompt + 8,192 response tokens, and the chat template
+
+[deployment]
+num_train_gpus = 1
+num_infer_gpus = 1
+
+[model]
+name = "Qwen/Qwen3.5-4B"
+
+[monitors]
+prime = "None"
+
+[ckpt]
+interval = 20
+
+[trainer.model]
+attn = "auto"
+ac_offloading = "None"
+compile = "None"
+fused_lm_head_token_chunk_size = 4096  # 248k-token vocabulary: half the default chunk
+
+[trainer.optim]
+lr = 1e-6
+weight_decay = 0.01
+
+[trainer.loss]
+type = "custom"
+import_path = "prime_rl.trainer.rl.ppo_kl.ppo_clip_kl_loss"
+
+[trainer.loss.kwargs]
+clip_ratio = 0.2
+kl_coef = 0.001
+
+[orchestrator]
+batch_size = 32  # 4 revision contexts x 8 candidates
+synchronous = true
+max_staleness = 0
+
+[orchestrator.renderer]
+name = "qwen3.5"
+enable_thinking = true
+
+[orchestrator.concurrency]
+initial_inflight = 32
+min_inflight = 32
+max_inflight = 32
+
+[orchestrator.train]
+group_size = 8
+
+[orchestrator.train.sampling]
+temperature = 1.0
+top_p = 1.0
+max_completion_tokens = 8192
+
+[orchestrator.train.algo]
+type = "grpo_ref_kl"
+
+[orchestrator.train.algo.reference]
+name = "Qwen/Qwen3.5-4B"
+base_url = "http://localhost:8002/v1"
+
+[inference.env_vars]
+VLLM_CACHE_ROOT = "/tmp/glyphbench-vllm-cache"
+FLASHINFER_WORKSPACE_BASE = "/tmp/glyphbench-flashinfer-cache"
+
+# Qwen3.5-4B serving settings of GlyphBench's recipes (environments/glyphbench/configs/rl).
+[inference.vllm]
+max_model_len = 20480
+gpu_memory_utilization = 0.5  # the reference proposer shares this GPU
+max_num_batched_tokens = 8192
+enable_chunked_prefill = true
+enable_prefix_caching = true
+gdn_prefill_backend = "triton"
+
+[inference.vllm.compilation_config]
+custom_ops = ["-silu_and_mul"]

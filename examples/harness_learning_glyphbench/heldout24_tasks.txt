@@ -1,0 +1,27 @@
+# Held-out games for test-time adaptation: 4 per standard suite, drawn at random (seed 20261206)
+# from the 203 standard GlyphBench tasks that are not in hero100_tasks.txt, the training mixture.
+
+glyphbench/classics-farm-v0
+glyphbench/craftax-build-shelter-v0
+glyphbench/miniatari-assault-v0
+glyphbench/minigrid-keycorridor-s3r3-v0
+glyphbench/minihack-hidenseek-mapped-v0
+glyphbench/procgen-coinrun-v0
+glyphbench/classics-nim-hard-v0
+glyphbench/craftax-fire-realm-v0
+glyphbench/miniatari-freeway-v0
+glyphbench/minigrid-multiroom-n2-s4-v0
+glyphbench/minihack-quaff-v0
+glyphbench/procgen-dodgeball-v0
+glyphbench/classics-platformer-v0
+glyphbench/craftax-night-horde-no-shelter-v0
+glyphbench/miniatari-mspacman-v0
+glyphbench/minigrid-obstructedmaze-2dlhb-v0
+glyphbench/minihack-room-dark-5x5-v0
+glyphbench/procgen-leaper-v0
+glyphbench/classics-ski-v0
+glyphbench/craftax-sewers-v0
+glyphbench/miniatari-surround-v0
+glyphbench/minigrid-obstructedmaze-2q-v0
+glyphbench/minihack-wod-easy-v0
+glyphbench/procgen-maze-v0

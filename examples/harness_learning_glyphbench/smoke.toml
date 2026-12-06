@@ -1,0 +1,16 @@
+# Smoke test: 2 updates of Multistep RL on 4 chains of depth 2, so the second update commits the first
+# update's best candidates and revises them (both code paths of a long run).
+#
+#   uv run --no-sync rl @ base.toml @ smoke.toml
+max_steps = 2
+
+[ckpt]
+interval = 2
+
+[[orchestrator.train.source]]
+name = "glyph-harness-revision"
+env.taskset.id = "glyph-harness-revision"
+env.taskset.n_chains = 4
+env.taskset.depth = 2
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"

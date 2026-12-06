@@ -1,0 +1,13 @@
+# Single-step RL: 320 chains of depth 1, so every revision starts from the seed harness. Chain c adapts
+# the harness to game c % 100 of the 100-task training mixture. 80 updates of 4 rows each.
+#
+#   uv run --no-sync rl @ base.toml @ single_step.toml
+max_steps = 80
+
+[[orchestrator.train.source]]
+name = "glyph-harness-revision"
+env.taskset.id = "glyph-harness-revision"
+env.taskset.n_chains = 320
+env.taskset.depth = 1
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"

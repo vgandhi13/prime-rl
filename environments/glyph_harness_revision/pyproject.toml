@@ -1,0 +1,13 @@
+[project]
+name = "glyph-harness-revision"
+version = "0.1.0"
+description = "glyph-harness-revision — proposer RL for Harness Learning (arXiv 2609.35738) on GlyphBench: one episode is one revision of the harness that plays a game through a frozen solver, rewarded by the revised harness's episode return."
+requires-python = ">=3.12"
+dependencies = ["glyphbench", "openai", "transformers", "verifiers"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["glyph_harness_revision"]
