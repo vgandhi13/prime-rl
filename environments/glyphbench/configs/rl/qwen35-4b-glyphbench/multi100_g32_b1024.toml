@@ -1,0 +1,189 @@
+max_steps = 1000
+seq_len = 65536
+output_dir = "@OUT@/runs"
+
+[run]
+name = "multi100-g32-b1024"
+
+[env_vars]
+TRITON_CACHE_DIR = "/tmp/glyphbench-triton-cache"
+TORCHINDUCTOR_CACHE_DIR = "/tmp/glyphbench-torchinductor-cache"
+HF_HUB_OFFLINE = "1"
+TRANSFORMERS_OFFLINE = "1"
+
+[deployment]
+type = "single_node"
+gpus_per_node = 4
+num_train_gpus = 1
+num_infer_gpus = 3
+
+[model]
+name = "Qwen/Qwen3.5-4B"
+
+[weight_broadcast]
+type = "nccl"
+port = 29601
+timeout = 1800
+
+[rollout_transport]
+type = "zmq"
+port = 29610
+
+[ckpt]
+interval = 2
+keep_last = 2
+keep_interval = 250
+
+[monitors]
+
+[trainer]
+dist_timeout_seconds = 3600
+
+[trainer.monitors]
+prime = "None"
+
+[trainer.monitors.file]
+
+[trainer.model]
+attn = "auto"
+optimization_dtype = "bfloat16"
+reduce_dtype = "bfloat16"
+offload = "none"
+fused_lm_head_token_chunk_size = 8192
+ac_offloading = "None"
+compile = "None"
+
+[trainer.model.ac]
+mode = "full"
+freq = 1
+
+[trainer.optim]
+type = "adamw"
+lr = 5e-06
+betas1 = 0.9
+betas2 = 0.95
+weight_decay = 0.0
+max_norm = 1.0
+
+[trainer.scheduler]
+type = "constant"
+
+[trainer.loss]
+type = "ipo"
+eps = 0.1
+adv_tau = 1.0
+kl_tau = 0.001
+
+[orchestrator]
+batch_size = 1024
+max_staleness = 3
+constant_trainer_batch_size = false
+collect_inference_metrics = false
+
+[orchestrator.monitors]
+prime = "None"
+
+[orchestrator.monitors.file]
+
+[orchestrator.renderer]
+name = "qwen3.5"
+enable_thinking = true
+thinking_retention = "all"
+
+[orchestrator.train]
+group_size = 32
+
+[orchestrator.train.algo]
+type = "grpo"
+
+[orchestrator.train.sampling]
+max_completion_tokens = 4096
+temperature = 1.0
+
+[[orchestrator.train.source]]
+name = "train-hero100-tasks"
+group_size = 32
+
+[orchestrator.train.source.env.taskset]
+id = "glyphbench"
+task_file = "@REPO@/environments/glyphbench/configs/rl/qwen35-4b-glyphbench/hero100_tasks.txt"
+seed = 42
+num_seeds = 512
+mixed_seeds = true
+max_output_tokens = 4096
+forfeit_mode = "noop"
+use_memory = false
+
+[orchestrator.train.source.env.player]
+max_total_tokens = 65535
+
+[orchestrator.train.source.env.player.harness]
+id = "glyphbench"
+
+[orchestrator.train.source.env.player.runtime]
+type = "subprocess"
+
+[orchestrator.train.source.serve.pool]
+type = "elastic"
+max_workers = 8
+multiplex = 128
+
+[orchestrator.eval]
+interval = 20
+group_size = 1
+skip_first_step = false
+
+[orchestrator.eval.select]
+limit = 200
+
+[orchestrator.eval.sampling]
+max_completion_tokens = 4096
+temperature = 1.0
+top_p = 1.0
+
+[[orchestrator.eval.source]]
+name = "eval-hero100-tasks-fixed"
+
+[orchestrator.eval.source.env.taskset]
+id = "glyphbench"
+task_file = "@REPO@/environments/glyphbench/configs/rl/qwen35-4b-glyphbench/hero100_tasks.txt"
+seed = 1000000
+num_seeds = 2
+mixed_seeds = false
+max_output_tokens = 4096
+forfeit_mode = "noop"
+use_memory = false
+
+[orchestrator.eval.source.env.player]
+max_total_tokens = 65535
+
+[orchestrator.eval.source.env.player.harness]
+id = "glyphbench"
+
+[orchestrator.eval.source.env.player.runtime]
+type = "subprocess"
+
+[orchestrator.concurrency]
+max_inflight = 96
+
+[inference.env_vars]
+VLLM_CACHE_ROOT = "/tmp/glyphbench-vllm-cache"
+FLASHINFER_WORKSPACE_BASE = "/tmp/glyphbench-flashinfer-cache"
+
+[inference.vllm]
+max_model_len = 65536
+max_num_batched_tokens = 8192
+enable_chunked_prefill = true
+tensor_parallel_size = 1
+data_parallel_size = 3
+data_parallel_size_local = 3
+api_server_count = 3
+gpu_memory_utilization = 0.92
+enable_prefix_caching = true
+enforce_eager = false
+gdn_prefill_backend = "triton"
+
+[inference.vllm.compilation_config]
+custom_ops = [
+    "-silu_and_mul",
+]
